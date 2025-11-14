@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<!-- Chosen Palette: Lapidar (Verde Esmeralda Escuro e Dourado) -->
+<!-- Application Structure Plan: A estrutura de Painel de Ação com abas (Visão Geral, Checklist, Resultados) é mantida. O foco é na execução e rastreamento de dados. As cores Verde e Dourado reforçam a marca Lapidar. Alterações nos Pilares 1 (Truque), 2 (2 Ações Interativas de Alto Impacto) e 4 (Oferta Escondida) tornam as tarefas mais específicas e de maior conversão, melhorando a usabilidade e a chance de gerar caixa rápido. A estrutura em abas continua sendo a mais lógica para separar a estratégia da execução diária. -->
+<!-- Visualization & Content Choices: Mantidos: Tabela HTML para Pilares 1 e 4; Listas e blocos de texto para Pilares 2 e 3; Tabela de Execução para Checklist; Gráfico de Barras (Chart.js/Canvas) para resultados. Novidade: Geração de Conteúdo e Mensagens Personalizadas via Gemini API integradas nos Pilares 1 e 3 para apoiar a execução. O rastreamento de resultados no Pilar 4 agora é interativo, com inputs que atualizam o gráfico Chart.js em tempo real. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio D7 Lapidar - Painel de Ação</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        /* Definição das cores: Verde Escuro (Emerald 800) e Dourado (Yellow 600) */
+        .color-primary { background-color: #065F46; color: white; } /* Emerald 800 */
+        .text-primary { color: #065F46; }
+        .border-primary { border-color: #065F46; }
+        .color-accent { background-color: #D97706; color: white; } /* Yellow 600 (Dourado) */
+        .text-accent { color: #D97706; }
+        .border-accent { border-color: #D97706; }
+
+        .nav-button.active {
+            background-color: #065F46; /* Verde Escuro */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .nav-button {
+            transition: all 0.2s ease-in-out;
+            border: 1px solid #D97706; /* Borda Dourada */
+            color: #065F46; /* Texto Verde Escuro */
+        }
+        .nav-button:hover {
+            background-color: #FCD34D; /* Dourado mais claro no hover */
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .llm-output-card {
+            border: 1px solid #065F46;
+            background-color: #ECFDF5; /* Verde bem claro */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- Header -->
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-primary">Lapidar: Desafio D7 - Painel de Ação</h1>
+            <p class="mt-2 text-lg text-gray-600">Bem-vinda! Seu desafio de 7 dias é focado em **movimento, caixa e geração de dados** essenciais para nosso Plano de Ação Personalizado.</p>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="flex flex-wrap gap-2 mb-8">
+            <button id="nav-visao" class="nav-button py-2 px-5 rounded-lg font-semibold">
+                Visão Geral (Os 4 Pilares)
+            </button>
+            <button id="nav-checklist" class="nav-button py-2 px-5 rounded-lg font-semibold">
+                Checklist Diário
+            </button>
+            <button id="nav-resultados" class="nav-button py-2 px-5 rounded-lg font-semibold">
+                Rastrear Resultados
+            </button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main>
+            <!-- Seção 1: Visão Geral (Pilares) -->
+            <section id="content-visao" class="content-section">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Os 4 Pilares Estratégicos do D7</h2>
+                <p class="mb-6 text-gray-600">O foco é testar, aplicar e medir. Não hesite em mergulhar nas ações, pois os resultados (bons ou ruins) serão nossa mina de ouro na sessão individual.</p>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Pilar 1 (Expandido com LLM) -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-primary">
+                        <h3 class="text-xl font-bold text-primary mb-4">Pilar 1: Atração e Teste (3 Formatos de Conteúdo)</h3>
+                        <p class="mb-4">Seu desafio: testar 3 formatos diferentes de Reels/Posts. Use a ferramenta abaixo para gerar ideias de forma instantânea para qualquer produto!</p>
+                        
+                        <!-- Ferramenta Gemini - Geração de Conteúdo -->
+                        <div class="mt-4 p-4 rounded-lg color-primary mb-4">
+                            <h4 class="text-lg font-semibold mb-2">✨ Gerador de Ideias de Conteúdo</h4>
+                            <input type="text" id="content-input" placeholder="Ex: Calça Wide Leg, Acessórios de Inverno" class="w-full p-2 rounded-md text-gray-800 mb-3">
+                            <button id="generate-content-btn" class="color-accent py-2 px-4 rounded-md font-semibold w-full hover:bg-yellow-700 transition">
+                                Gerar Ideias de Reels/Posts
+                            </button>
+                        </div>
+                        
+                        <div id="content-output-loading" class="hidden text-center text-primary font-semibold mb-4">
+                            Gerando ideias... Aguarde um momento.
+                        </div>
+                        
+                        <div id="content-output" class="llm-output-card p-4 rounded-lg text-gray-800 text-sm whitespace-pre-line hidden">
+                            <!-- Conteúdo gerado aparece aqui -->
+                        </div>
+                        
+                        <div class="overflow-x-auto mt-4">
+                            <table class="min-w-full text-left text-sm">
+                                <thead class="bg-gray-100 font-semibold text-accent">
+                                    <tr>
+                                        <th class="p-3">Formato</th>
+                                        <th class="p-3">Exemplo (Lojista)</th>
+                                        <th class="p-3">Objetivo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b">
+                                        <td class="p-3 font-semibold">A. Educacional Rápido</td>
+                                        <td class="p-3">Tutorial: "3 formas de usar o [Produto X]".</td>
+                                        <td class="p-3">Ensinar e mostrar versatilidade.</td>
+                                    </tr>
+                                    <tr class="border-b">
+                                        <td class="p-3 font-semibold">B. Truque/Dica (Vídeo)</td>
+                                        <td class="p-3">Truque de estilo rápido (Ex: como dobrar a manga, como usar lenço).</td>
+                                        <td class="p-3">Gerar utilidade e salvar o conteúdo.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-semibold">C. Bastidores</td>
+                                        <td class="p-3">Mostrar montagem da vitrine, escolha de fornecedor ou embalar um pedido.</td>
+                                        <td class="p-3">Gerar conexão e humanizar.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Pilar 2 -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-primary">
+                        <h3 class="text-xl font-bold text-primary mb-4">Pilar 2: Engajamento e Venda (Stories Duplo Impacto)</h3>
+                        <p class="mb-4">Você fará suas rotinas de Stories e adicionará 2 ações de alto impacto na semana para gerar movimento e dados.</p>
+                        <ul class="list-disc list-outside pl-5 space-y-3">
+                            <li>
+                                <strong class="text-gray-700">1. Stories Diário Estruturado:</strong> Siga o que aprendeu na aula (interação, produto, chamada, saindo do pedido).
+                                <em class="block text-gray-500 text-xs">Aposte em Enquetes de Dados (Ex: "Qual cor faz mais sentido para o seu look de trabalho?").</em>
+                            </li>
+                            <li>
+                                <strong class="text-accent">2. Ação de Brinde Interativo (2x na Semana):</strong> Crie um jogo (Ex: "Encontre o Emoji Escondido") onde o primeiro a mandar o Direct/Emoji ganha um brinde (Emoji Coração = 15% OFF, Emoji Estrela = Frete Grátis).
+                            </li>
+                            <li>
+                                <strong class="text-gray-700">3. Combo com Escassez:</strong> Defina um Combo de produtos e use a escassez nos Stories:
+                                <em class="block text-gray-500 text-xs">Dia 1 (Preparação): "Gosta de regata? Se liga que amanhã teremos uma condição especial para as 10 primeiras que comentarem!"</em>
+                                <em class="block text-gray-500 text-xs">Dia 2 (Execução): Lançamento da condição/combo para as 10 primeiras.</em>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Pilar 3 (Expandido com LLM) -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-primary">
+                        <h3 class="text-xl font-bold text-primary mb-4">Pilar 3: Relacionamento e Ativação de Base (DM)</h3>
+                        <p class="mb-4">O Direct (DM) é sua principal ferramenta. Use o personalizador abaixo para garantir a mensagem certa para cada cenário de cliente.</p>
+                        
+                        <!-- Ferramenta Gemini - Personalizador de Mensagens -->
+                        <div class="mt-4 p-4 rounded-lg color-primary mb-4">
+                            <h4 class="text-lg font-semibold mb-2">✨ Personalizador de Mensagens DM</h4>
+                            <select id="message-scenario" class="w-full p-2 rounded-md text-gray-800 mb-3">
+                                <option value="" disabled selected>Escolha o Cenário do Cliente</option>
+                                <option value="Novo Seguidor">Novo Seguidor (Estratégia BV)</option>
+                                <option value="Cliente Inativo">Cliente Inativo (Reativação)</option>
+                            </select>
+                            <button id="generate-message-btn" class="color-accent py-2 px-4 rounded-md font-semibold w-full hover:bg-yellow-700 transition">
+                                Gerar 3 Opções de Mensagem
+                            </button>
+                        </div>
+
+                        <div id="message-output-loading" class="hidden text-center text-primary font-semibold mb-4">
+                            Criando mensagens... Aguarde um momento.
+                        </div>
+
+                        <div id="message-output" class="llm-output-card p-4 rounded-lg text-gray-800 text-sm whitespace-pre-line hidden">
+                            <!-- Mensagens geradas aparecem aqui -->
+                        </div>
+
+                        <ul class="list-disc list-outside pl-5 space-y-3 mt-4">
+                            <li>
+                                <strong class="text-gray-700">Estratégia BV (Boas-Vindas):</strong> Mensagem no Direct para todo **novo seguidor**.
+                                <blockquote class="border-l-4 border-accent pl-4 py-2 my-2 bg-yellow-50 text-gray-800 text-sm">
+                                    "Olá, [Nome da Pessoa], que ótimo ter você por aqui! Fica à vontade para explorar. Me conta: de onde você é ou você já está procurando algo específico? 😉"
+                                </blockquote>
+                            </li>
+                            <li>
+                                <strong class="text-gray-700">Reativação de Seguidores Antigos:</strong> Envie **30 mensagens por dia** no Instagram (DM) para **20 seguidores antigos** da sua lista por dia.
+                                <blockquote class="border-l-4 border-accent pl-4 py-2 my-2 bg-yellow-50 text-gray-800 text-sm">
+                                    "Oi, [Nome]! Vi que você acompanha a loja há um tempo. Temos novidades incríveis que combinam com seu estilo. Dá uma olhada no último Reel (link) e me diz o que achou! Se tiver interesse, te mando um incentivo especial."
+                                </blockquote>
+                            </li>
+                            <li>
+                                <strong class="text-gray-700">Reativação "Alerta Vermelho":</strong> Contate 10 clientes inativos (6+ meses) com um incentivo exclusivo para a volta (presente na próxima compra ou acesso antecipado a um combo).
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Pilar 4 -->
+                    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-primary">
+                        <h3 class="text-xl font-bold text-primary mb-4">Pilar 4: Geração Fixa de Caixa (Ações Repetitivas)</h3>
+                        <p class="mb-4">Defina 3 oportunidades de vendas simples que serão **fixas** em sua rotina semanal para gerar caixa recorrente.</p>
+                        <div class="overflow-x-auto mb-4">
+                            <table class="min-w-full text-left text-sm">
+                                <thead class="bg-gray-100 font-semibold text-accent">
+                                    <tr>
+                                        <th class="p-3">Oportunidade</th>
+                                        <th class="p-3">Exemplo de Ação Rápida</th>
+                                        <th class="p-3">Foco</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b">
+                                        <td class="p-3 font-semibold">1. Carrinho Abandonado</td>
+                                        <td class="p-3">Entrar em contato com quem abandonou o carrinho (7 dias) oferecendo **outra oportunidade/incentivo** (não apenas o produto original).</td>
+                                        <td class="p-3">Recuperação</td>
+                                    </tr>
+                                    <tr class="border-b">
+                                        <td class="p-3 font-semibold">2. Aumento de Ticket</td>
+                                        <td class="p-3">Fazer a Venda Condicional: Oferecer acessórios OU focar ativamente em vender mais de 1 produto específico.</td>
+                                        <td class="p-3">Aumento de Valor</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-semibold">3. Oferta Escondida (DM)</td>
+                                        <td class="p-3">Separar uma lista de pessoas e enviar uma **oferta escondida** exclusiva via Direct Message.</td>
+                                        <td class="p-3">Venda Direta</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Seção 2: Checklist -->
+            <section id="content-checklist" class="content-section">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Checklist de 7 Dias para a Lojista</h2>
+                <p class="mb-6 text-gray-600">Este é o seu guia diário. Coloque um "✓" no status ao completar a tarefa. Lembre-se: **consistência gera dados!**</p>
+                <div class="bg-white rounded-lg shadow-md p-6 overflow-x-auto">
+                    <table class="w-full min-w-[600px] text-left text-sm">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="p-4 font-semibold text-primary">Dia</th>
+                                <th class="p-4 font-semibold text-primary">Status</th>
+                                <th class="p-4 font-semibold text-primary">Tarefas Obrigatórias</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            <tr>
+                                <td class="p-4 font-semibold">Segunda</td>
+                                <td class="p-4"></td>
+                                <td class="p-4">Conteúdo A (Educacional) + Iniciar as 3 Oportunidades Fixas + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-semibold">Terça</td>
+                                <td class="p-4"></td>
+                                <td class="p-4">Conteúdo B (Truque/Dica) + **Ação Interativa 1 (Ex: Brinde Escondido)** + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-semibold">Quarta</td>
+                                <td class="p-4"></td>
+                                <td class="p-4">Conteúdo C (Bastidores) + **Combo c/ Escassez (Preparação)** + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-semibold text-accent">Quinta</td>
+                                <td class="p-4"></td>
+                                <td class="p-4 font-semibold text-accent">Lançamento do Combo c/ Escassez (Execução) + **Ação Interativa 2 (Ex: Brinde Escondido)** + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-semibold">Sexta</td>
+                                <td class="p-4"></td>
+                                <td class="p-4">Conteúdo de Fechamento Indireto + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-semibold">Sábado</td>
+                                <td class="p-4"></td>
+                                <td class="p-4">Rotina de Stories Diário + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 font-semibold">Domingo</td>
+                                <td class="p-4"></td>
+                                <td class="p-4">Reativação de Clientes "Alerta Vermelho" (Lista de 10) + 30 DMs de Reativação</td>
+                            </tr>
+                            <tr class="bg-gray-50">
+                                <td class="p-4 font-semibold text-primary">Toda Semana</td>
+                                <td class="p-4"></td>
+                                <td class="p-4 text-primary">Aplicar a Estratégia BV (Boas-Vindas) para todos os novos seguidores.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Seção 3: Resultados (Com Inputs Interativos) -->
+            <section id="content-resultados" class="content-section">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Rastreando Seus Resultados - Prepare seus Dados</h2>
+                <p class="mb-6 text-gray-600">Na nossa sessão 1:1, vamos analisar estes números para criar seu Plano de Ação. **Insira abaixo os resultados reais do seu Desafio D7** para visualizar suas métricas!</p>
+                
+                <!-- Input Fields for Metrics -->
+                <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                    <h3 class="text-xl font-bold text-primary mb-4">Insira Suas Métricas Finais</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <label for="input-reativados" class="block text-sm font-medium text-gray-700">Clientes Reativados</label>
+                            <input type="number" id="input-reativados" value="15" min="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-accent focus:border-accent">
+                        </div>
+                        <div>
+                            <label for="input-vendas" class="block text-sm font-medium text-gray-700">Vendas (R$)</label>
+                            <input type="number" id="input-vendas" value="1250.70" step="0.01" min="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-accent focus:border-accent">
+                        </div>
+                        <div>
+                            <label for="input-interacoes" class="block text-sm font-medium text-gray-700">Interações (Brinde)</label>
+                            <input type="number" id="input-interacoes" value="68" min="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-accent focus:border-accent">
+                        </div>
+                        <div>
+                            <label for="input-seguidores" class="block text-sm font-medium text-gray-700">Novos Seguidores</label>
+                            <input type="number" id="input-seguidores" value="45" min="0" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border focus:ring-accent focus:border-accent">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-xl font-bold text-primary mb-4 text-center">Métricas Chave do Desafio D7 (Visualização)</h3>
+                    <div class="chart-container">
+                        <canvas id="resultsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const apiKey = ""
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        let resultsChartInstance;
+
+        async function fetchGemini(systemPrompt, userQuery, maxRetries = 5) {
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429 && attempt < maxRetries - 1) {
+                            const delay = Math.pow(2, attempt) * 1000 + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`Erro na API: ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        return text;
+                    } else {
+                        throw new Error("Resposta inválida da API.");
+                    }
+                } catch (error) {
+                    if (attempt === maxRetries - 1) {
+                        console.error("Falha ao se comunicar com a API Gemini após várias tentativas:", error);
+                        return "Erro: Não foi possível gerar o conteúdo. Tente novamente mais tarde.";
+                    }
+                }
+            }
+            return "Erro desconhecido."; 
+        }
+
+        // ------------------------------------
+        // FUNÇÃO DE GERAÇÃO DE CONTEÚDO (PILAR 1)
+        // ------------------------------------
+
+        async function generateContentIdeas() {
+            const product = document.getElementById('content-input').value.trim();
+            const outputDiv = document.getElementById('content-output');
+            const loadingDiv = document.getElementById('content-output-loading');
+            const button = document.getElementById('generate-content-btn');
+            
+            if (!product) {
+                outputDiv.textContent = "Por favor, insira o produto ou tema para gerar as ideias.";
+                outputDiv.classList.remove('hidden');
+                return;
+            }
+
+            button.disabled = true;
+            loadingDiv.classList.remove('hidden');
+            outputDiv.classList.add('hidden');
+            outputDiv.textContent = ''; 
+
+            const systemPrompt = "Você é um especialista em marketing de moda e varejo, focado em alta conversão no Instagram. Crie roteiros de conteúdo para lojistas. O formato deve ser uma lista com três itens, cada um começando com o título do formato (Educacional Rápido, Truque/Dica, Bastidores) seguido do roteiro. Use linguagem portuguesa, simples e focada em resultados.";
+            const userQuery = `Gere 3 ideias de conteúdo, uma para cada formato (Educacional Rápido, Truque/Dica, Bastidores), focadas no tema/produto: ${product}.`;
+
+            const result = await fetchGemini(systemPrompt, userQuery);
+
+            loadingDiv.classList.add('hidden');
+            outputDiv.textContent = result;
+            outputDiv.classList.remove('hidden');
+            button.disabled = false;
+        }
+
+        document.getElementById('generate-content-btn').addEventListener('click', generateContentIdeas);
+
+        // ------------------------------------
+        // FUNÇÃO DE GERAÇÃO DE MENSAGENS (PILAR 3)
+        // ------------------------------------
+
+        async function generatePersonalizedMessages() {
+            const scenario = document.getElementById('message-scenario').value;
+            const outputDiv = document.getElementById('message-output');
+            const loadingDiv = document.getElementById('message-output-loading');
+            const button = document.getElementById('generate-message-btn');
+
+            if (!scenario) {
+                outputDiv.textContent = "Por favor, escolha um cenário de cliente.";
+                outputDiv.classList.remove('hidden');
+                return;
+            }
+
+            button.disabled = true;
+            loadingDiv.classList.remove('hidden');
+            outputDiv.classList.add('hidden');
+            outputDiv.textContent = ''; 
+
+            const systemPrompt = "Você é um especialista em relacionamento com o cliente via Direct Message (DM) no varejo. Crie mensagens curtas, amigáveis e com foco em gerar resposta e relacionamento (não venda direta), usando uma linguagem simples e portuguesa. Gere 3 opções de mensagens diferentes.";
+            const userQuery = `Gere 3 opções de mensagem para o cenário de cliente: ${scenario}. O texto deve ser formatado em lista simples.`;
+
+            const result = await fetchGemini(systemPrompt, userQuery);
+
+            loadingDiv.classList.add('hidden');
+            outputDiv.textContent = result;
+            outputDiv.classList.remove('hidden');
+            button.disabled = false;
+        }
+
+        document.getElementById('generate-message-btn').addEventListener('click', generatePersonalizedMessages);
+
+        // ------------------------------------
+        // FUNÇÃO DE ATUALIZAÇÃO DO GRÁFICO (PILAR 4)
+        // ------------------------------------
+
+        function updateChartData() {
+            if (!resultsChartInstance) return;
+
+            // 1. Lê os valores dos inputs (garante que são números, ou 0 se inválidos)
+            const reativados = parseFloat(document.getElementById('input-reativados').value) || 0;
+            const vendas = parseFloat(document.getElementById('input-vendas').value) || 0;
+            const interacoes = parseFloat(document.getElementById('input-interacoes').value) || 0;
+            const seguidores = parseFloat(document.getElementById('input-seguidores').value) || 0;
+
+            const new_data = [reativados, vendas, interacoes, seguidores];
+            
+            // 2. Atualiza os dados do gráfico
+            resultsChartInstance.data.datasets[0].data = new_data;
+
+            // 3. Renderiza o gráfico novamente
+            resultsChartInstance.update();
+        }
+
+        // ------------------------------------
+        // INICIALIZAÇÃO DA UI
+        // ------------------------------------
+        document.addEventListener('DOMContentLoaded', () => {
+            const navButtons = {
+                visao: document.getElementById('nav-visao'),
+                checklist: document.getElementById('nav-checklist'),
+                resultados: document.getElementById('nav-resultados')
+            };
+
+            const contentSections = {
+                visao: document.getElementById('content-visao'),
+                checklist: document.getElementById('content-checklist'),
+                resultados: document.getElementById('content-resultados')
+            };
+
+            function showTab(tabName) {
+                Object.values(contentSections).forEach(section => section.classList.remove('active'));
+                Object.values(navButtons).forEach(button => button.classList.remove('active'));
+
+                if (contentSections[tabName] && navButtons[tabName]) {
+                    contentSections[tabName].classList.add('active');
+                    navButtons[tabName].classList.add('active');
+                }
+            }
+
+            navButtons.visao.addEventListener('click', () => showTab('visao'));
+            navButtons.checklist.addEventListener('click', () => showTab('checklist'));
+            navButtons.resultados.addEventListener('click', () => showTab('resultados'));
+
+            showTab('visao');
+
+            // Configuração do Gráfico (Chart.js)
+            const ctx = document.getElementById('resultsChart').getContext('2d');
+            if (ctx) {
+                resultsChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Clientes Reativados', 'Vendas (R$)', 'Interações (Brinde)', 'Novos Seguidores'],
+                        datasets: [{
+                            label: 'Resultados (Exemplo)',
+                            data: [15, 1250.70, 68, 45], // Dados iniciais que serão substituídos por updateChartData
+                            backgroundColor: [
+                                'rgba(6, 95, 70, 0.8)',
+                                'rgba(217, 119, 6, 0.8)',
+                                'rgba(6, 95, 70, 0.6)',
+                                'rgba(217, 119, 6, 0.6)'
+                            ],
+                            borderColor: [
+                                '#065F46',
+                                '#D97706',
+                                '#065F46',
+                                '#D97706'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            if (context.label === 'Vendas (R$)') {
+                                                label += new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.parsed.y);
+                                            } else {
+                                                label += context.parsed.y;
+                                            }
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: '#374151'
+                                },
+                                grid: {
+                                    color: '#e5e7eb'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#374151'
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Sincroniza o gráfico com os valores iniciais dos inputs e adiciona listeners
+                updateChartData();
+                document.getElementById('input-reativados').addEventListener('input', updateChartData);
+                document.getElementById('input-vendas').addEventListener('input', updateChartData);
+                document.getElementById('input-interacoes').addEventListener('input', updateChartData);
+                document.getElementById('input-seguidores').addEventListener('input', updateChartData);
+            }
+        });
+    </script>
+</body>
+</html>
